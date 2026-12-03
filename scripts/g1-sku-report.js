@@ -3,12 +3,13 @@
 
 (function () {
   var ROOT = "https://one.google.com/g1-sku-report";
-  var VERSION = "v7.8.0";
+  var VERSION = "v7.9.0";
   var COLLECTOR_VERSION = "g1-acq-v7.10-local";
   var CONFIGURED_TARGET = "g1.2tb.ai.12months_ip_90p";
   var LEGACY_TARGET = "g1.2tb.ai.annual";
   var SCAN_KEY = "g1.sku.scan.v1";
   var TEST_KEY = "g1.pro.annual.test.v1";
+  var APPLE_KEY = "apple.probe.v1";
   var url = typeof $request === "object" && $request ? $request.url : "";
   if (typeof url !== "string" || !/^https:\/\/one\.google\.com\/g1-sku-report\/?(?:\?|$)/.test(url)) {
     $done({});
@@ -22,7 +23,8 @@
     try {
       var scanCleared = $persistentStore.write("{}", SCAN_KEY);
       var testCleared = $persistentStore.write("{}", TEST_KEY);
-      clearMessage = scanCleared && testCleared ? "本工具的两份本地记录已清空。" : "本地记录清空未完成。";
+      $persistentStore.write("{}", APPLE_KEY);
+      clearMessage = scanCleared && testCleared ? "本工具的三份本地记录已清空。" : "本地记录清空未完成。";
     } catch (error) {
       clearMessage = "本地存储接口暂未就绪。";
     }
@@ -201,6 +203,65 @@
   if (report.test.version === "pro-annual-test-v1" && report.test.status === "no-match") {
     status = "旧 v1 记录：本次响应未命中 iOS 2TB 前缀";
   }
+
+  // ---- 苹果侧抓包（验证能不能解密 *.itunes.apple.com / *.apps.apple.com）----
+  function loadApple() {
+    if (!storageAvailable) return {};
+    try {
+      var value = JSON.parse($persistentStore.read(APPLE_KEY) || "{}");
+      return value && value.schemaVersion === 1 ? value : {};
+    } catch (error) {
+      return {};
+    }
+  }
+  function renderApple(state) {
+    var entries = Array.isArray(state.entries) ? state.entries : [];
+    var hosts = state.hosts && typeof state.hosts === "object" ? state.hosts : {};
+    var idCounts = state.idCounts && typeof state.idCounts === "object" ? state.idCounts : {};
+    var hostRows = Object.keys(hosts).sort(function (a, b) { return hosts[b] - hosts[a]; });
+    var idRows = Object.keys(idCounts).sort(function (a, b) { return idCounts[b] - idCounts[a]; });
+
+    var out = [
+      "<section><h2>苹果侧抓包（实验）</h2>",
+      "<p class=note>用途：验证小火箭能不能解密 <code>*.itunes.apple.com</code> / <code>*.apps.apple.com</code> 的流量。若能抓到，就能直接从苹果的商品目录里读出全部内购编号——那样任何 App 的编号都能自己挖，不用等别人发帖。</p>",
+      "<p>状态：", entries.length ? "<b>已抓到 " + entries.length + " 条记录</b>" : "尚无记录 —— 要么没触发苹果流量，要么被证书固定挡住了",
+      "<br>版本：" + escape(state.version || "暂无") + "；更新时间（UTC）：" + escape(state.updatedAt || "暂无") + "</p>"
+    ];
+
+    if (hostRows.length) {
+      out.push("<h3>抓到的域名</h3><div class=scroll><table><thead><tr><th>域名</th><th>次数</th></tr></thead><tbody>");
+      hostRows.slice(0, 30).forEach(function (h) {
+        out.push("<tr><td><code>" + escape(text(h, 80)) + "</code></td><td>" + count(hosts[h]) + "</td></tr>");
+      });
+      out.push("</tbody></table></div>");
+    }
+
+    if (idRows.length) {
+      out.push("<h3>⭐ 从苹果响应里挖到的商品编号</h3><div class=scroll><table><thead><tr><th>编号</th><th>次数</th></tr></thead><tbody>");
+      idRows.slice(0, 150).forEach(function (id) {
+        out.push("<tr><td><code>" + escape(text(id, 90)) + "</code></td><td>" + count(idCounts[id]) + "</td></tr>");
+      });
+      out.push("</tbody></table></div>");
+    } else if (hostRows.length) {
+      out.push("<p class=note>域名抓到了但还没挖到编号：说明解密成功，只是这些响应里没带商品编号。下一步换成抓订阅列表的响应。</p>");
+    }
+
+    if (entries.length) {
+      out.push("<h3>最近 20 条</h3><div class=scroll><table><thead><tr><th>时间(UTC)</th><th>方向</th><th>域名</th><th>路径</th><th>长度</th><th>编号</th></tr></thead><tbody>");
+      entries.slice(-20).reverse().forEach(function (e) {
+        out.push("<tr><td>" + escape(text(e.at, 24)) + "</td><td>" + escape(text(e.side, 3)) +
+          "</td><td><code>" + escape(text(e.host, 70)) + "</code></td><td>" + escape(text(e.route, 80)) +
+          "</td><td>" + count(e.len) + "</td><td>" +
+          escape(Array.isArray(e.ids) ? e.ids.join(", ").slice(0, 130) : "") + "</td></tr>");
+      });
+      out.push("</tbody></table></div>");
+    }
+
+    out.push("</section>");
+    return out.join("");
+  }
+  var appleSection = renderApple(loadApple());
+
   var html = [
     "<!doctype html><html lang=zh-CN><meta charset=utf-8>",
     "<meta name=viewport content=\"width=device-width,initial-scale=1\"><title>Google One SKU 本地报告</title>",
@@ -235,6 +296,7 @@
     report.scan.truncated ? "<p>记录已达到 300 个上限；清空后可重新采集目标页面。</p>" : "",
     table(report.scan.skus, true),
     "<p>更新时间（UTC）：" + escape(report.scan.updatedAt || "暂无") + "</p></section>",
+    appleSection,
     "<form method=get action=\"" + ROOT + "\"><button name=clear value=1>清空本工具的采集与测试记录</button></form>",
     "<p class=note>浏览方案后刷新本页查看记录；独立采集器和历史改写副本保持停用，避免重复记录。</p></html>"
   ].join("");
