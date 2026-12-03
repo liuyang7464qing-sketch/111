@@ -2,7 +2,7 @@
 "use strict";
 
 (function () {
-  var VERSION = "g1-acq-v7.9-local";
+  var VERSION = "g1-acq-v7.10-local";
   var SOURCE_PREFIX = "g1.ios.2tb.";
   // User-selected 12-month offer ID from the screenshot; store metadata is still unverified.
   var TARGET = "g1.2tb.ai.12months_ip_90p";
@@ -36,7 +36,8 @@
     console.log("[g1-acq] SKU collection unavailable");
   }
 
-  var isAiPage = /^https:\/\/one\.google\.com\/ai(?:\?|$)/.test(url);
+  // 多账号时 Google 会把路径写成 /u/1/ai、/u/2/ai，必须一并识别
+  var isAiPage = /^https:\/\/one\.google\.com\/(?:u\/\d+\/)?ai(?:\?|$)/.test(url);
 
   var mappings = Object.create(null);
   var hits = 0;
