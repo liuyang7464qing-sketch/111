@@ -36,11 +36,11 @@
     return (p || "/").slice(0, 130);
   }
 
-  // 只认谷歌系编号和 g1 系编号，避免把苹果自己的域名当商品号
+  // 认谷歌系、g1 系、以及 OpenAI 系的商品编号
   function extractIds(value) {
     var out = [];
     if (typeof value !== "string" || !value) return out;
-    var re = /com\.google\.[A-Za-z0-9._-]{2,80}|g1\.[A-Za-z0-9._-]{2,80}/g;
+    var re = /com\.google\.[A-Za-z0-9._-]{2,80}|g1\.[A-Za-z0-9._-]{2,80}|oai_[A-Za-z0-9_]{2,80}/g;
     var m;
     while ((m = re.exec(value)) !== null) {
       out.push(m[0]);

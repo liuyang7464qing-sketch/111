@@ -43,7 +43,7 @@
   function extractIds(value) {
     var out = [];
     if (typeof value !== "string" || !value) return out;
-    var re = /com\.google\.[A-Za-z0-9._-]{2,80}|g1\.[A-Za-z0-9._-]{2,80}/g;
+    var re = /com\.google\.[A-Za-z0-9._-]{2,80}|g1\.[A-Za-z0-9._-]{2,80}|oai_[A-Za-z0-9_]{2,80}/g;
     var m;
     while ((m = re.exec(value)) !== null) {
       out.push(m[0]);
