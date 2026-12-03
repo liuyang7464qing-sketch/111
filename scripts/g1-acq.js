@@ -2,14 +2,15 @@
 "use strict";
 
 (function () {
-  var VERSION = "g1-acq-v7.8-local";
+  var VERSION = "g1-acq-v7.9-local";
   var SOURCE_PREFIX = "g1.ios.2tb.";
   // User-selected 12-month offer ID from the screenshot; store metadata is still unverified.
   var TARGET = "g1.2tb.ai.12months_ip_90p";
   var SKU_MAP = {
     "g1.ios.20tb.m": "g1.20tb.3months_ip_90p.acq",
     "g1.ios.20tb.m.v2": "g1.20tb.3months_ip_90p.acq",
-    "g1.ios.30tb.ai.pro.m": "g1.ai.ultra.3months_ip_90p.acq"
+    // 2026-12-01 起土区三折 30TB 的新目标（旧目标 g1.ios.30tb.m 已失效）
+    "g1.ios.30tb.ai.pro.m": "com.google.one.30tb.m"
   };
   var FALLBACK = {
     "g1.20tb.3months_ip_90p.acq": "g1.20tb.3months_ip_75p.acq",
