@@ -2,7 +2,7 @@
 "use strict";
 
 (function () {
-  var VERSION = "g1-acq-v7.10-local";
+  var VERSION = "g1-acq-v7.11-local";
   var SOURCE_PREFIX = "g1.ios.2tb.";
   // User-selected 12-month offer ID from the screenshot; store metadata is still unverified.
   var TARGET = "g1.2tb.ai.12months_ip_90p";
@@ -10,7 +10,11 @@
     "g1.ios.20tb.m": "g1.20tb.3months_ip_90p.acq",
     "g1.ios.20tb.m.v2": "g1.20tb.3months_ip_90p.acq",
     // 2026-12-01 起土区三折 30TB 的新目标（旧目标 g1.ios.30tb.m 已失效）
-    "g1.ios.30tb.ai.pro.m": "com.google.one.30tb.m"
+    "g1.ios.30tb.ai.pro.m": "com.google.one.30tb.m",
+    // 以下两条来自苹果真实商品目录（2026-12-03 拉取）：
+    // 正价 ₺8,999.99 → 三折 ₺2,949.99，两个命名空间各自对应
+    "com.google.GoogleMobile.30tb.ai.pro.m": "com.google.GoogleMobile.30tb.m",
+    "com.google.one.30tb.ai.pro.m": "com.google.one.30tb.m"
   };
   var FALLBACK = {
     "g1.20tb.3months_ip_90p.acq": "g1.20tb.3months_ip_75p.acq",
@@ -143,7 +147,7 @@
 
     var byId = Object.create(null);
     var ids = [];
-    var validId = /^(?:g1\.|com\.google\.one\.)[A-Za-z0-9._-]{1,160}$/;
+    var validId = /^(?:g1\.|com\.google\.(?:one|GoogleMobile|gemini)\.)[A-Za-z0-9._-]{1,160}$/;
     var oldRows = Array.isArray(saved.skus) ? saved.skus : [];
     oldRows.slice(0, SCAN_LIMIT).forEach(function (row) {
       if (!row || typeof row.id !== "string" || !validId.test(row.id) || byId[row.id]) return;
@@ -165,7 +169,7 @@
     if (isText) {
       // Decode escaped dots on a discovery copy before rewriting the original body.
       var text = originalBody.replace(/\\u002e|\\x2e|&#0*46;|&#x0*2e;|&period;/gi, ".");
-      var token = /(^|[^A-Za-z0-9._@%-])((?:g1\.|com\.google\.one\.)[A-Za-z0-9._-]+)(?=$|[^A-Za-z0-9._-])/g;
+      var token = /(^|[^A-Za-z0-9._@%-])((?:g1\.|com\.google\.(?:one|GoogleMobile|gemini)\.)[A-Za-z0-9._-]+)(?=$|[^A-Za-z0-9._-])/g;
       var match;
       while ((match = token.exec(text)) !== null) {
         var id = match[2];

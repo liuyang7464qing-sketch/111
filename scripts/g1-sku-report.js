@@ -3,8 +3,8 @@
 
 (function () {
   var ROOT = "https://one.google.com/g1-sku-report";
-  var VERSION = "v7.9.0";
-  var COLLECTOR_VERSION = "g1-acq-v7.10-local";
+  var VERSION = "v7.10.0";
+  var COLLECTOR_VERSION = "g1-acq-v7.11-local";
   var CONFIGURED_TARGET = "g1.2tb.ai.12months_ip_90p";
   var LEGACY_TARGET = "g1.2tb.ai.annual";
   var SCAN_KEY = "g1.sku.scan.v1";
@@ -46,14 +46,14 @@
     var number = Number(value);
     return isFinite(number) && number > 0 ? Math.floor(number) : 0;
   }
+  var ID_RE = /^(?:g1\.|com\.google\.(?:one|GoogleMobile|gemini)\.)[A-Za-z0-9._-]{1,160}$/;
   function sku(value) {
-    return typeof value === "string" && /^g1\.[A-Za-z0-9._-]{1,160}$/.test(value) ? value : "";
+    return typeof value === "string" && ID_RE.test(value) ? value : "";
   }
   function rows(value, withTime, defaultTarget) {
     if (!Array.isArray(value)) return [];
     return value.slice(0, 300).filter(function (row) {
-      return row && typeof row.id === "string" &&
-        /^(?:g1\.|com\.google\.one\.)[A-Za-z0-9._-]{1,160}$/.test(row.id);
+      return row && typeof row.id === "string" && ID_RE.test(row.id);
     }).map(function (row) {
       var out = { id: row.id, count: count(row.count) };
       if (withTime) {
