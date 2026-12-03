@@ -3,13 +3,14 @@
 
 (function () {
   var ROOT = "https://one.google.com/g1-sku-report";
-  var VERSION = "v7.10.0";
+  var VERSION = "v7.11.0";
   var COLLECTOR_VERSION = "g1-acq-v7.11-local";
   var CONFIGURED_TARGET = "g1.2tb.ai.12months_ip_90p";
   var LEGACY_TARGET = "g1.2tb.ai.annual";
   var SCAN_KEY = "g1.sku.scan.v1";
   var TEST_KEY = "g1.pro.annual.test.v1";
   var APPLE_KEY = "apple.probe.v1";
+  var BUY_KEY = "apple.buy.v1";
   var url = typeof $request === "object" && $request ? $request.url : "";
   if (typeof url !== "string" || !/^https:\/\/one\.google\.com\/g1-sku-report\/?(?:\?|$)/.test(url)) {
     $done({});
@@ -24,6 +25,7 @@
       var scanCleared = $persistentStore.write("{}", SCAN_KEY);
       var testCleared = $persistentStore.write("{}", TEST_KEY);
       $persistentStore.write("{}", APPLE_KEY);
+      $persistentStore.write("{}", BUY_KEY);
       clearMessage = scanCleared && testCleared ? "本工具的三份本地记录已清空。" : "本地记录清空未完成。";
     } catch (error) {
       clearMessage = "本地存储接口暂未就绪。";
@@ -262,6 +264,31 @@
   }
   var appleSection = renderApple(loadApple());
 
+  // ---- 购买请求抓取（Apple buyProduct：offerName / price / salableAdamId）----
+  function renderBuy(state) {
+    var entries = Array.isArray(state.entries) ? state.entries : [];
+    var out = [
+      "<section><h2>购买请求抓取（buyProduct）</h2>",
+      "<p class=note>用途：抓出点订阅时 Apple 购买请求里的 <code>offerName</code> / <code>price</code> / <code>salableAdamId</code>。这三个字段就是隐藏 SKU 的钥匙。</p>",
+      "<p>状态：", entries.length ? "<b>已抓到 " + entries.length + " 条</b>" : "尚无记录 —— 要么没触发购买请求，要么 Apple 的接口被证书固定挡住了",
+      "<br>更新时间（UTC）：" + escape(state.updatedAt || "暂无") + "</p>"
+    ];
+    if (entries.length) {
+      out.push("<div class=scroll><table><thead><tr><th>时间(UTC)</th><th>offerName</th><th>price</th><th>salableAdamId</th><th>productType</th></tr></thead><tbody>");
+      entries.slice().reverse().forEach(function (e) {
+        out.push("<tr><td>" + escape(text(e.at, 24)) + "</td><td><code>" + escape(text(e.offerName, 60) || "—") +
+          "</code></td><td>" + escape(text(e.price, 16) || "—") + "</td><td><code>" +
+          escape(text(e.adamId, 20) || "—") + "</code></td><td>" + escape(text(e.productType, 12) || "—") + "</td></tr>");
+      });
+      out.push("</tbody></table></div>");
+      out.push("<h3>最近一条原始请求体（截断 900 字）</h3><p class=note style=\"word-break:break-all\"><code>" +
+        escape(text(entries[entries.length - 1].raw, 900)) + "</code></p>");
+    }
+    out.push("</section>");
+    return out.join("");
+  }
+  var buySection = renderBuy(load(BUY_KEY));
+
   var html = [
     "<!doctype html><html lang=zh-CN><meta charset=utf-8>",
     "<meta name=viewport content=\"width=device-width,initial-scale=1\"><title>Google One SKU 本地报告</title>",
@@ -297,6 +324,7 @@
     table(report.scan.skus, true),
     "<p>更新时间（UTC）：" + escape(report.scan.updatedAt || "暂无") + "</p></section>",
     appleSection,
+    buySection,
     "<form method=get action=\"" + ROOT + "\"><button name=clear value=1>清空本工具的采集与测试记录</button></form>",
     "<p class=note>浏览方案后刷新本页查看记录；独立采集器和历史改写副本保持停用，避免重复记录。</p></html>"
   ].join("");
